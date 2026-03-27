@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Untitled Project</title><meta name="title" content="Untitled Project"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GhostChat | P2P Video</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f9fafb; overflow: hidden; }
+        #remote-video { width: 100%; height: 100%; object-fit: cover; background: #000; border-radius: 1.5rem; }
+        #local-video { width: 120px; height: 160px; object-fit: cover; background: #222; border-radius: 1rem; border: 2px solid white; position: absolute; bottom: 20px; right: 20px; z-index: 10; }
+        .message-in { animation: slideUp 0.2s ease-out forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+
+
+
+    <div id="landing-page" class="min-h-screen flex flex-col items-center justify-center p-6">
+        <div class="w-full max-w-md space-y-10">
+            <div class="text-center space-y-2">
+                <div class="inline-block p-3 bg-blue-600 rounded-2xl mb-4 shadow-lg shadow-blue-600/20">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                </div>
+                <h1 class="text-4xl font-bold tracking-tight text-slate-900">GhostChat</h1>
+                <p class="text-slate-500 font-medium">Video • Audio • P2P Chat</p>
+            </div>
+
+            <div class="bg-white border border-slate-200 p-6 rounded-3xl shadow-xl space-y-6">
+                <div class="space-y-3">
+                    <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Your Identity</label>
+                    <div class="relative flex items-center">
+                        <input id="my-id" readonly="" type="text" value="Generating..." class="w-full bg-slate-50 border border-slate-200 p-4 rounded-2xl text-blue-600 font-mono text-sm outline-none">
+                        <button onclick="copyId()" class="absolute right-3 bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Copy</button>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <input id="peer-id-input" type="text" placeholder="Paste friend's code" class="w-full bg-slate-50 border border-slate-200 p-4 rounded-2xl text-slate-900 font-mono text-sm outline-none">
+                    <button onclick="connectToPeer()" class="w-full bg-slate-900 text-white font-bold p-4 rounded-2xl hover:bg-slate-800 transition-all">Enter Session</button>
+                </div>
+                <p id="status" class="text-center text-[11px] text-slate-400 uppercase font-bold tracking-tighter">Connecting to Peer Service...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="chat-page" class="hidden fixed inset-0 bg-white flex flex-col md:flex-row">
+        
+        <div class="relative flex-1 bg-slate-100 p-4 flex items-center justify-center">
+            <video id="remote-video" autoplay="" playsinline=""></video>
+            <video id="local-video" autoplay="" muted="" playsinline=""></video>
+            <div class="absolute top-8 left-8 flex gap-2">
+                <div class="bg-black/50 backdrop-blur-md text-white px-3 py-1 rounded-full text-xs font-bold">LIVE P2P</div>
+                <button onclick="startCall()" class="bg-green-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">Start Face-Time</button>
+            </div>
+        </div>
+
+        <div class="w-full md:w-96 flex flex-col border-l border-slate-100 shadow-2xl">
+            <header class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <span class="font-bold text-sm">Secure Chat</span>
+                <button onclick="location.reload()" class="text-red-500 text-xs font-bold">Disconnect</button>
+            </header>
+            
+            <main id="msg-container" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50"></main>
+
+            <footer class="p-4 border-t border-slate-100">
+                <div class="flex items-center gap-2 bg-white border border-slate-200 p-1.5 rounded-2xl">
+                    <input id="chat-input" type="text" placeholder="Message..." class="flex-1 px-3 outline-none text-sm">
+                    <button onclick="send()" class="bg-blue-600 text-white p-2.5 rounded-xl shadow-md"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path></svg></button>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+<script>
+    const peer = new Peer();
+    let activeConn = null;
+    let localStream = null;
+
+    const landing = document.getElementById('landing-page');
+    const chatUI = document.getElementById('chat-page');
+    const msgBox = document.getElementById('msg-container');
+    const chatInput = document.getElementById('chat-input');
+    const remoteVideo = document.getElementById('remote-video');
+    const localVideo = document.getElementById('local-video');
+
+    peer.on('open', (id) => {
+        document.getElementById('my-id').value = id;
+        document.getElementById('status').textContent = "Ready for Secure Call";
+    });
+
+    // Handle Incoming Text Connection
+    peer.on('connection', (conn) => setupConn(conn));
+
+    // Handle Incoming Video Call
+    peer.on('call', async (call) => {
+        if(confirm("Incoming Video Call. Accept?")) {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            localStream = stream;
+            localVideo.srcObject = stream;
+            call.answer(stream);
+            call.on('stream', (remoteStream) => { remoteVideo.srcObject = remoteStream; });
+        }
+    });
+
+    async function startCall() {
+        if (!activeConn) return;
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        localStream = stream;
+        localVideo.srcObject = stream;
+        const call = peer.call(activeConn.peer, stream);
+        call.on('stream', (remoteStream) => { remoteVideo.srcObject = remoteStream; });
+    }
+
+    function connectToPeer() {
+        const remoteId = document.getElementById('peer-id-input').value.trim();
+        if (!remoteId) return;
+        setupConn(peer.connect(remoteId));
+    }
+
+    function setupConn(conn) {
+        activeConn = conn;
+        activeConn.on('open', () => { landing.classList.add('hidden'); chatUI.classList.remove('hidden'); });
+        activeConn.on('data', (data) => appendMsg(data, 'remote'));
+    }
+
+    function appendMsg(text, type) {
+        const wrap = document.createElement('div');
+        wrap.className = `flex ${type === 'local' ? 'justify-end' : 'justify-start'} message-in`;
+        const bubble = document.createElement('div');
+        bubble.className = type === 'local' ? 'bg-blue-600 text-white px-4 py-2 rounded-2xl text-sm shadow-md' : 'bg-white border border-slate-200 px-4 py-2 rounded-2xl text-sm shadow-sm';
+        bubble.textContent = text;
+        wrap.appendChild(bubble);
+        msgBox.appendChild(wrap);
+        msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    function send() {
+        const text = chatInput.value.trim();
+        if (text && activeConn) { activeConn.send(text); appendMsg(text, 'local'); chatInput.value = ''; }
+    }
+
+    chatInput.onkeypress = (e) => { if(e.key === 'Enter') send(); };
+    function copyId() { document.getElementById('my-id').select(); document.execCommand('copy'); }
+</script>
+
+<script src="./script.js"></script></body></html>
